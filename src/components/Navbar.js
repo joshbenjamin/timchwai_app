@@ -18,6 +18,7 @@ import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import Divider from '@mui/material/Divider';
 import { useNavigate } from 'react-router-dom';
+import LastSync from './LastSync';
 
 const Navbar = ({ players, onPlayerSelect = () => {} }) => {
   const [showSearchBox, setShowSearchBox] = useState(false);
@@ -122,6 +123,7 @@ const Navbar = ({ players, onPlayerSelect = () => {} }) => {
                   <Typography variant="subtitle1" component="div" align="center">
                     This Is My Career History, Who Am I?
                   </Typography>
+                  <LastSync />
                 </Box>
               </Box>
             </Grid>
