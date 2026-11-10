@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import Typography from '@mui/material/Typography';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import Divider from '@mui/material/Divider';
 import axiosInstance from '../axiosInstance';
 
-// Shows when the player/career data was last synced. Renders nothing if unknown.
+// Side-panel segment showing when the player/career data was last updated.
+// Renders nothing (no empty row) if the date is unknown or the API is unreachable.
 const LastSync = () => {
   const [lastSync, setLastSync] = useState(null);
 
@@ -24,9 +27,16 @@ const LastSync = () => {
   if (!lastSync || isNaN(lastSync)) return null;
 
   return (
-    <Typography variant="caption" component="div" align="center" sx={{ opacity: 0.8 }}>
-      Data last updated {lastSync.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}
-    </Typography>
+    <>
+      <ListItem>
+        <ListItemText
+          primary={lastSync.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}
+          secondary="Data last updated"
+          secondaryTypographyProps={{ variant: 'caption' }}
+        />
+      </ListItem>
+      <Divider />
+    </>
   );
 };
 

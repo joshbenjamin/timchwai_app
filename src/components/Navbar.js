@@ -80,6 +80,7 @@ const Navbar = ({ players, onPlayerSelect = () => {} }) => {
       onKeyDown={handleDrawerToggle}
     >
       <List>
+        <LastSync />
         <ListItem component={Link} to="/filter">
           <ListItemText primary="Filter" />
         </ListItem>
@@ -123,7 +124,6 @@ const Navbar = ({ players, onPlayerSelect = () => {} }) => {
                   <Typography variant="subtitle1" component="div" align="center">
                     This Is My Career History, Who Am I?
                   </Typography>
-                  <LastSync />
                 </Box>
               </Box>
             </Grid>
@@ -158,6 +158,7 @@ const Navbar = ({ players, onPlayerSelect = () => {} }) => {
         anchor="left"
         open={drawerOpen}
         onClose={handleDrawerToggle}
+        ModalProps={{ keepMounted: true }}
       >
         {drawerItems}
       </Drawer>
