@@ -1,182 +1,142 @@
-import React, { useEffect, useState } from 'react';
-import Typography from '@mui/material/Typography';
+import React, { useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
-import IconButton from '@mui/material/IconButton';
-import LightbulbIcon from '@mui/icons-material/Lightbulb';
-import Collapse from '@mui/material/Collapse';
-import { Autocomplete } from '@mui/material';
-import Grid from '@mui/material/Grid';
-import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
-import StyledModal from './StyledModal';
-import Link from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
+import { keyframes } from '@mui/system';
+import BottomPanel from './BottomPanel';
+import PlayerNameInput from './PlayerNameInput';
+import { MAX_GUESSES, sameName } from '../hooks/useRound';
 
+const shake = keyframes`
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+`;
 
-const PlayerSearchBar = ({ player, players, playerScreen = false, handleShowPlayer, modalVisible, setModalVisible }) => {
-  const [showHint, setShowHint] = useState(false);
-  const [showSearchBar, setShowSearchBar] = useState(true);
+// Each wrong guess unlocks the next hint, from vague to nearly there.
+const hintsFor = (player) =>
+  [
+    player.positions && player.positions.length > 0 && player.positions.join(', '),
+    player.birth_date && `born ${new Date(player.birth_date).getUTCFullYear()}`,
+    player.birth_place && `from ${player.birth_place}`,
+    player.height && `${player.height.toFixed(2)} m tall`,
+    player.name_basic && `name starts with ${player.name_basic[0]}`,
+  ].filter(Boolean);
+
+const GuessDots = ({ used }) => (
+  <Box role="img" aria-label={`${used} of ${MAX_GUESSES} guesses used`} sx={{ display: 'flex', gap: '5px' }}>
+    {Array.from({ length: MAX_GUESSES }, (_, i) => (
+      <Box
+        key={i}
+        component="span"
+        sx={{
+          width: 10,
+          height: 10,
+          borderRadius: '50%',
+          border: '2px solid',
+          borderColor: i < used ? 'primary.main' : '#8DB79D',
+          bgcolor: i < used ? 'primary.main' : 'transparent',
+        }}
+      />
+    ))}
+  </Box>
+);
+
+const PlayerSearchBar = ({ player, players, guesses, onGuess, onGiveUp }) => {
+  const [value, setValue] = useState(null);
   const [inputValue, setInputValue] = useState('');
+  const [notice, setNotice] = useState('');
+  const [shaking, setShaking] = useState(false);
 
-  const [result, setResult] = useState('info');
+  const names = useMemo(() => [...new Set(players.map((p) => p.name_basic))], [players]);
+  const hints = hintsFor(player).slice(0, guesses.length);
 
-  useEffect(() => {
-    let timeout;
-    if (showHint) {
-      timeout = setTimeout(() => {
-        setShowHint(false);
-      }, 1000);
+  const reject = (message) => {
+    setNotice(message);
+    setShaking(true);
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const name = inputValue.trim();
+    if (!name) return;
+
+    if (guesses.some((g) => sameName(g, name))) {
+      reject(`You already tried ${name}`);
+      return;
     }
-    return () => {
-      clearTimeout(timeout);
-    };
-  }, [showHint]);
-
-  useEffect(() => {
-    setShowSearchBar(true);
-  }, [player]);
-
-  const onInputChange = (event, newValue) => {
-    setInputValue(newValue);
-  };
-
-  const getNameBasics = () => {
-    if (!players || players.length === 0){
-      console.error(`No players to display!`);
-    } else {
-      return [...new Set(players.map((player) => player.name_basic))];
+    // A typo should not cost a guess.
+    const known = names.find((n) => sameName(n, name));
+    if (names.length > 0 && !known && !sameName(name, player.name_basic)) {
+      reject('Pick a player from the list');
+      return;
     }
-  }
-  
-  const handleGuess = () => {
-    if (inputValue !== ''){
-      if (inputValue.toLowerCase() === player.name_basic.toLowerCase()) {
-        setResult('correct');
-        handleShowPlayer(true);
-        setModalVisible(true);
-        setShowSearchBar(false);
-      } else {
-        setResult('wrong');
-        setModalVisible(true);
-      }
-    }
+    setValue(null);
+    setInputValue('');
+    if (!sameName(name, player.name_basic)) reject(`Not ${known || name}`);
+    onGuess(known || name);
   };
-  
-  const handleGiveUp = () => {
-    handleShowPlayer(true);
-    setShowSearchBar(false);
-    setModalVisible(true);
-    setResult('info');
-  };
-
-  const onShowPlayer = () => {
-    handleShowPlayer(true);
-    setShowSearchBar(false);
-  };
-
-  const handleCloseModal = () => {
-    setModalVisible(false);
-  };
-
-  const getResultConfig = () => {
-    const config = {
-      correct: {
-        title: 'Correct',
-        message: 'Well done!',
-        backgroundColor: '#e0ffe0',
-        borderColor: '#0f0',
-      },
-      wrong: {
-        title: 'Wrong',
-        message: 'Try again',
-        backgroundColor: '#ffe0e0',
-        borderColor: '#f00',
-      },
-      info: {
-        title: 'Answer',
-        message: `${player.name}`,
-        backgroundColor: '#ffffff',
-        borderColor: '#ccc',
-      },
-    };
-
-    return config[result] || config['info'];
-  };
-  
 
   return (
-    <div>
-        {showSearchBar && (
-          <div>
-            <Collapse in={showHint}>
-                <Typography variant="body1" sx={{ marginBottom: 1 }}>
-                  Position{player.positions.length > 1 ? 's' : ''}: {player.positions.join(', ')}
-                </Typography>
-            </Collapse>
-            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column', maxHeight: '50vh', }}>
-                <Grid container spacing={1}>
-                <Grid item xs={11}>
-                <Autocomplete
-                  autoHighlight={true}
-                  onInputChange={onInputChange}
-                  options={getNameBasics()}
-                  getOptionLabel={(name) => name || ''}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      label="Enter player name"
-                      variant="outlined"
-                      fullWidth
-                    />
-                  )}
-                />
-                </Grid>
-                <Grid item xs={1}>
-                  <Box display="flex" justifyContent="center" alignItems="center" height="100%">
-                    <IconButton onClick={() => setShowHint(!showHint)}>
-                      <LightbulbIcon />
-                    </IconButton>
-                  </Box>
-                </Grid>
-                </Grid>
+    <BottomPanel component="form" onSubmit={handleSubmit}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 1.5 }}>
+        <Typography component="p" sx={{ fontSize: '0.875rem', lineHeight: 1.45 }}>
+          {guesses.length === 0 && 'A wrong guess unlocks a hint'}
+          {guesses.map((g) => (
+            <Box key={g} component="s" sx={{ color: 'text.secondary', mr: 1 }}>
+              {g}
             </Box>
-            <Box component="form" onSubmit={(e) => e.preventDefault()} sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginTop: 2 }}>
-              <Grid container spacing={1}>
-                <Grid item xs={6}>
-                  <Button variant="contained" color="success" onClick={handleGuess} sx={{ width: '100%', height: '40px' }}>
-                    Guess
-                  </Button>
-                </Grid>
-                <Grid item xs={6}>
-                  <Button variant="contained" color="error" onClick={handleGiveUp} sx={{ width: '100%', height: '40px', whiteSpace: 'nowrap' }}>
-                    Give Up
-                  </Button>
-                </Grid>
-              </Grid>
+          ))}
+          {hints.length > 0 && (
+            <Box component="span" sx={{ display: hints.length > 1 ? 'block' : 'inline' }}>
+              {hints.length > 1 ? 'Hints: ' : 'Hint: '}
+              <Box component="b" sx={{ color: 'primary.main' }}>{hints.join(' · ')}</Box>
             </Box>
-            {playerScreen && (
-              <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexDirection: 'column' }}>
-                <Link
-                  underline="hover"
-                  sx={{ cursor: 'pointer' }}
-                  onClick={onShowPlayer}
-                >
-                  <Typography variant="h6" sx={{ marginTop: 2, marginBottom: 2 }}>
-                    Show Player
-                  </Typography>
-                </Link>
-              </Box>
-            )}
-          </div>
-        )}
-        <StyledModal
-          open={modalVisible}
-          onClose={handleCloseModal}
-          title={getResultConfig().title}
-          message={getResultConfig().message}
-          backgroundColor={getResultConfig().backgroundColor}
-          borderColor={getResultConfig().borderColor}
+          )}
+        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto', my: -1 }}>
+          <GuessDots used={guesses.length} />
+          <Button variant="text" color="inherit" onClick={onGiveUp}>
+            Give up
+          </Button>
+        </Box>
+      </Box>
+
+      <Typography
+        role="status"
+        sx={{ fontSize: '0.9375rem', fontWeight: 600, color: 'primary.main', '&:empty': { display: 'none' } }}
+      >
+        {notice}
+      </Typography>
+
+      <Box
+        onAnimationEnd={() => setShaking(false)}
+        sx={{
+          display: 'flex',
+          gap: 1,
+          animation: shaking ? `${shake} 400ms ease-in-out` : 'none',
+          '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+        }}
+      >
+        {/* freeSolo: no "not found" box, which would cover the feedback above the field. */}
+        <PlayerNameInput
+          freeSolo
+          options={names}
+          value={value}
+          onChange={(event, next) => setValue(next)}
+          inputValue={inputValue}
+          onInputChange={(event, next) => {
+            setInputValue(next);
+            if (next) setNotice('');
+          }}
+          label="Player name"
+          placeholder="Who am I?"
         />
-    </div>
+        <Button type="submit" variant="contained">
+          Guess
+        </Button>
+      </Box>
+    </BottomPanel>
   );
 };
 

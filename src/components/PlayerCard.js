@@ -1,112 +1,114 @@
 import React from 'react';
-import { Card, CardActionArea, CardContent, CardMedia, Typography, Link, Button, CardActions, IconButton, Table, TableBody, TableCell, TableRow } from '@mui/material';
-import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined';
-import { useNavigate } from 'react-router-dom';
+import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
+import { keyframes } from '@mui/system';
+import Badge from './Badge';
+import CareerTable from './CareerTable';
+import CareerTotals from './CareerTotals';
 
-const PlayerCard = ({ player, playerScreen = false }) => {
-  const navigate = useNavigate();
+const reveal = keyframes`
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+`;
 
-  const handleButtonClick = () => {
-    navigate(`/player/${player.id}`);
-  };
+const formatDate = (date) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(date));
 
-  const copyToClipboard = async () => {
-    const url = `${window.location.origin}/player/${player.id}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      alert('Link copied to clipboard!');
-    } catch (err) {
-      console.error('Failed to copy link:', err);
-    }
-  };
+const metersToFeetAndInches = (meters) => {
+  const totalInches = Math.round(meters * 39.3701);
+  return `${Math.floor(totalInches / 12)} ft ${totalInches % 12} in`;
+};
 
-  const metersToFeetAndInches = (meters) => {
-    const totalInches = meters * 39.3701;
-    const feet = Math.floor(totalInches / 12);
-    const inches = Math.round(totalInches % 12);
-    return `${feet} ft ${inches} in`;
-  };
+const resultText = (status, count) => {
+  if (status === 'correct') return `Correct, in ${count} ${count === 1 ? 'guess' : 'guesses'}`;
+  if (status === 'lost') return 'Out of guesses. It was';
+  return 'The answer was';
+};
+
+const Fact = ({ label, children }) => (
+  <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, py: 1.25, borderTop: '1px solid', borderColor: 'divider' }}>
+    <Box component="dt" sx={{ color: 'text.secondary' }}>{label}</Box>
+    <Box component="dd" sx={{ m: 0, fontWeight: 600, textAlign: 'right' }}>{children}</Box>
+  </Box>
+);
+
+// The player profile, shown when a round is over.
+const PlayerCard = ({ player, status, guessCount }) => {
+  const careers = player.Careers || [];
+  const clubs = careers.filter((career) => career.type === 'SENIOR' && career.Team.image);
+  const positions = player.positions || [];
 
   return (
-    <Card sx={{ minWidth: 290, maxWidth: 380, margin: 2 }}>
-      <CardActionArea>
-        {player.image && (
-          <CardMedia
-            component="img"
-            image={`${player.image}?t_cache=public,max-age=31536000`}
-            alt={player.name}
-          />
-        )}
-        <CardContent>
-          <Typography gutterBottom variant="h5" component="h2" textAlign={'center'}>
-            {player.name}
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: player.image ? '380px minmax(0, 1fr)' : 'minmax(0, 1fr)' },
+        columnGap: 4,
+        width: '100%',
+        maxWidth: player.image ? 1040 : 640,
+        mx: 'auto',
+        pb: 3,
+        animation: `${reveal} 400ms ease-out`,
+        '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+      }}
+    >
+      {player.image && (
+        <Box
+          component="img"
+          src={`${player.image}?t_cache=public,max-age=31536000`}
+          alt={player.name}
+          sx={{
+            width: '100%',
+            height: { xs: 390, md: 500 },
+            objectFit: 'cover',
+            objectPosition: 'center 20%',
+            bgcolor: 'background.paper',
+            display: 'block',
+            mt: { md: 2.5 },
+          }}
+        />
+      )}
+      <Box sx={{ px: 2, pt: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box>
+          <Typography role="status" sx={{ fontSize: '1.0625rem', fontWeight: 600, color: 'primary.main' }}>
+            {resultText(status, guessCount)}
           </Typography>
-          <Table>
-            <TableBody>
-              {player.full_name !== null && player.full_name !== '' && (
-                <TableRow>
-                  <TableCell variant="head">Full Name</TableCell>
-                  <TableCell>{player.full_name}</TableCell>
-                </TableRow>
-              )}
-              {player.birth_place !== null && player.birth_place !== '' && (
-                <TableRow>
-                  <TableCell variant="head">Origin</TableCell>
-                  <TableCell>{player.birth_place}</TableCell>
-                </TableRow>
-              )}
-              <TableRow>
-                <TableCell variant="head">Birthday</TableCell>
-                <TableCell>
-                  {new Intl.DateTimeFormat('en-UK', { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(player.birth_date))}
-                </TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell variant="head">{player.positions.length > 1 ? 'Positions' : 'Position'}</TableCell>
-                <TableCell>
-                  {player.positions.join(', ')}
-                </TableCell>
-              </TableRow>
-              {(player.height !== null && player.height !== 0) && (
-                <TableRow>
-                  <TableCell variant="head">Height</TableCell>
-                  <TableCell>
-                    {player.height + `m (${metersToFeetAndInches(player.height)})`}
-                  </TableCell>
-                </TableRow>
-              )}
-              <TableRow>
-                <TableCell variant="head">Wikipedia</TableCell>
-                <TableCell>
-                  <Link href={`https://en.wikipedia.org/wiki/${player.wiki_link}`} target="_blank" rel="noopener">
-                    {player.name}
-                  </Link>
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </CardContent>
-      </CardActionArea>
-      <CardActions sx={{ display: 'flex', justifyContent: 'center', paddingBottom: 2 }}>
-        {!playerScreen && (
-          <Button
-            onClick={handleButtonClick}
-            variant="contained"
-            color="primary"
-          >
-            View Player Page
-          </Button>
+          <Typography variant="h1" sx={{ overflowWrap: 'anywhere', textWrap: 'balance' }}>{player.name}</Typography>
+        </Box>
+
+        {clubs.length > 0 && (
+          <Box aria-hidden="true" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {clubs.map((career) => <Badge key={career.id} team={career.Team} size={32} />)}
+          </Box>
         )}
-        <IconButton
-          onClick={copyToClipboard}
-          edge="end"
-          color="inherit"
-          aria-label="copy"
-        >
-          <FileCopyOutlinedIcon />
-        </IconButton>
-      </CardActions>
-      </Card>
+
+        <CareerTotals careers={careers} />
+
+        <Box component="dl" sx={{ m: 0 }}>
+          {player.full_name && player.full_name !== player.name && <Fact label="Full name">{player.full_name}</Fact>}
+          {player.birth_date && <Fact label="Born">{formatDate(player.birth_date)}</Fact>}
+          {player.birth_place && <Fact label="From">{player.birth_place}</Fact>}
+          {positions.length > 0 && (
+            <Fact label={positions.length > 1 ? 'Positions' : 'Position'}>{positions.join(', ')}</Fact>
+          )}
+          {Boolean(player.height) && (
+            <Fact label="Height">{`${player.height.toFixed(2)} m (${metersToFeetAndInches(player.height)})`}</Fact>
+          )}
+          {player.wiki_link && (
+            <Fact label="More">
+              <Link color="inherit" href={`https://en.wikipedia.org/wiki/${player.wiki_link}`} target="_blank" rel="noopener">
+                Wikipedia
+              </Link>
+            </Fact>
+          )}
+        </Box>
+
+        <Box>
+          <CareerTable careers={careers} />
+        </Box>
+      </Box>
+    </Box>
   );
 };
 

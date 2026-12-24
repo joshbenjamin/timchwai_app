@@ -26,7 +26,6 @@ npm test
 | Path | Screen | API calls |
 |---|---|---|
 | `/` | `RandomScreen` | `GET /random_player` |
-| `/Euro2024` | `Euro2024Screen` | `GET /random_euros_2024` |
 | `/filter` | `TIMCHWAIScreen` | leagues / teams endpoints |
 | `/player/:playerId` | `PlayerScreen` | `GET /player?playerId=` |
 

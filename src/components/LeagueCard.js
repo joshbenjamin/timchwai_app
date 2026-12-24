@@ -1,37 +1,28 @@
-// src/LeagueCard.js
 import React from 'react';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Typography from '@mui/material/Typography';
-import CardMedia from '@mui/material/CardMedia';
 import Box from '@mui/material/Box';
-import CardActionArea from '@mui/material/CardActionArea';
+import SelectTile from './SelectTile';
 
-const LeagueCard = ({ league, onLeagueClick, isSelected }) => {
-  const handleCardClick = () => {
-    onLeagueClick(league.id);
-  };
-
-  return (
-    <Card
-      sx={{
-        width: '100%',
-        position: 'relative',
-        bgcolor: isSelected ? 'grey.300' : 'background.paper',
-      }}
-    >
-      <CardActionArea onClick={handleCardClick}>
-        <CardContent>
-          <Typography variant="h5" component="h2" align="center">
-            {league.name}
-          </Typography>
-          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', mt: 2 }}>
-            <CardMedia component="img" image={`${league.image}?t_cache=public,max-age=31536000`} alt={league.name} />
-          </Box>
-        </CardContent>
-      </CardActionArea>
-    </Card>
-  );
-};
+const LeagueCard = ({ league, onLeagueClick, isSelected }) => (
+  <SelectTile
+    selected={isSelected}
+    onClick={() => onLeagueClick(league.id)}
+    sx={{ p: 0, flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', overflow: 'hidden', height: '100%' }}
+  >
+    {/* League logos are drawn for a white background. */}
+    <Box sx={{ height: 84, p: 1.5, bgcolor: '#FFFFFF', color: '#08301F', display: 'grid', placeItems: 'center' }}>
+      {league.image ? (
+        <Box
+          component="img"
+          src={`${league.image}?t_cache=public,max-age=31536000`}
+          alt=""
+          sx={{ maxWidth: '100%', height: 60, objectFit: 'contain', display: 'block' }}
+        />
+      ) : (
+        <span>{league.name.split(' ').map((word) => word[0]).join('')}</span>
+      )}
+    </Box>
+    <Box sx={{ p: 1, flex: 1, display: 'grid', placeItems: 'center', lineHeight: 1.2 }}>{league.name}</Box>
+  </SelectTile>
+);
 
 export default LeagueCard;
