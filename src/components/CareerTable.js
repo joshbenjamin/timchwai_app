@@ -1,132 +1,74 @@
 import React from 'react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  Typography,
-  Box,
-} from '@mui/material';
-import { useTheme } from '@mui/system';
+import Box from '@mui/material/Box';
+import Badge from './Badge';
+import { formatYears, groupCareers } from '../utils/career';
+
+const cell = { p: 0, fontWeight: 400, textAlign: 'left', borderTop: '1px solid', borderColor: 'divider' };
+const number = { ...cell, textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
+const head = { p: 0, pb: 0.5, pt: 1, fontSize: '0.8125rem', fontWeight: 400, color: 'text.secondary', textAlign: 'left' };
+
+const figure = (value) => (value === null || value === undefined ? '–' : value);
 
 const CareerTable = ({ careers }) => {
+  const groups = groupCareers(careers);
+  const mostApps = Math.max(1, ...groups.flatMap((g) => g.careers.map((c) => c.apps || 0)));
 
-  const groupBy = (array, key) =>
-    array.reduce((result, item) => {
-      (result[item[key]] = result[item[key]] || []).push(item);
-      return result;
-    }, {});
-
-  const sortGroups = (groups) => {
-    const sortOrder = ['YOUTH', 'COLLEGE', 'SENIOR', 'INTERNATIONAL', 'MANAGER'];
-  
-    return groups.sort((a, b) => {
-      return sortOrder.indexOf(a) - sortOrder.indexOf(b);
-    });
-  };
-
-  const hasLoan = (careers) => {
-    return careers.some((career) => career.loan === true);
-  };
-  
-  const hasCurrentTeam = (careers) => {
-    return careers.some((career) => career.to_year === null);
-  };  
-
-  const getFontWeight = (career) => {
-    if (career.to_year === null) {
-      return 'bold';
-    } else {
-      return 'normal';
-    }
-  };
-
-  const getFontStyle = (career) => {
-    if (career.loan === true) {
-      return 'italic';
-    } else {
-      return 'normal';
-    }
-  };
-
-  const groupedCareers = groupBy(careers, 'type');
-
-  const theme = useTheme();
-
-  return (
-    <TableContainer component={Paper}>
-      <Box padding={1}>
-        {hasLoan(careers) && (
-          <Box display="block">
-            <Typography variant="body2" component="span" fontStyle="italic">
-              Italics - Loan
-            </Typography>
+  return groups.map(({ type, label, careers: rows }) => (
+    <Box
+      key={type}
+      component="table"
+      sx={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0 }}
+    >
+      <thead>
+        <tr>
+          <Box component="th" scope="col" sx={{ ...head, width: 78, color: 'text.primary', fontWeight: 600 }}>
+            {label}
           </Box>
-        )}
-        {hasCurrentTeam(careers) && (
-          <Box display="block">
-            <Typography variant="body2" component="span" fontWeight="bold">
-              Bold - Current
-            </Typography>
+          <Box component="th" scope="col" sx={head} aria-label="Team" />
+          <Box component="th" scope="col" sx={{ ...head, width: 44, textAlign: 'right' }}>Apps</Box>
+          <Box component="th" scope="col" sx={{ ...head, width: 38, textAlign: 'right' }}>
+            <abbr title="Goals" style={{ textDecoration: 'none' }}>Gls</abbr>
           </Box>
-        )}
-      </Box>
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell sx={{ py: 1, width: '15%', padding: '5px' }}>Team</TableCell>
-            <TableCell sx={{ py: 1, width: '35%', padding: '5px' }}>Name</TableCell>
-            <TableCell sx={{ py: 1, width: '20%', padding: '5px' }}>Years</TableCell>
-            <TableCell sx={{ py: 1, width: '15%', padding: '5px' }}>Apps</TableCell>
-            <TableCell sx={{ py: 1, width: '15%', padding: '5px' }}>Goals</TableCell>
-        </TableRow>
-        </TableHead>
-        <TableBody>
-          {sortGroups(Object.keys(groupedCareers)).map((group) => {
-            const groupCareers = groupedCareers[group];
-            return (
-              <React.Fragment key={group}>
-                <TableRow>
-                  <TableCell colSpan={5} style={{ fontWeight: 'bold' }}>
-                    <Typography variant="subtitle1">{group}</Typography>
-                  </TableCell>
-                </TableRow>
-                {groupCareers.map((career) => (
-                  <TableRow key={career.id}>
-                    <TableCell sx={{ py: 1, width: '15%', padding: '5px' }}>
-                      {career.Team.image && (
-                        <img
-                          src={`${career.Team.image}?t_cache=public,max-age=31536000`}
-                          alt={career.Team.name}
-                          style={{
-                            width: theme.breakpoints.down('sm') ? '30px' : '50px',
-                          }}
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ py: 1, width: '35%', padding: '5px', fontWeight: getFontWeight(career), fontStyle: getFontStyle(career) }}>{career.Team.name}</TableCell>
-                    <TableCell sx={{ py: 1, width: '20%', padding: '5px' }}>
-                      {career.from_year !== 0 && (
-                        <Box whiteSpace="nowrap">
-                          {career.from_year} -<br />
-                          {career.to_year ? career.to_year : 'Present'}
-                        </Box>
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ py: 1, width: '15%', padding: '5px' }}>{career.apps}</TableCell>
-                    <TableCell sx={{ py: 1, width: '15%', padding: '5px' }}>{career.goals}</TableCell>
-                  </TableRow>
-                ))}
-              </React.Fragment>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </TableContainer>
-  );
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((career) => (
+          <tr key={career.id}>
+            <Box component="td" sx={{ ...cell, height: 51, fontSize: '0.875rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
+              {formatYears(career)}
+            </Box>
+            <Box component="th" scope="row" sx={cell}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.75 }}>
+                <Badge team={career.Team} />
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Box sx={{ fontWeight: 600, lineHeight: 1.15, overflowWrap: 'anywhere' }}>
+                    {career.Team.name}
+                    {career.loan && (
+                      <Box component="span" sx={{ fontWeight: 400, fontSize: '0.875rem', color: 'text.secondary' }}> on loan</Box>
+                    )}
+                  </Box>
+                  {career.apps > 0 && (
+                    <Box
+                      aria-hidden="true"
+                      sx={{
+                        height: 4,
+                        mt: '5px',
+                        minWidth: 4,
+                        width: `${(career.apps / mostApps) * 100}%`,
+                        bgcolor: 'primary.main',
+                      }}
+                    />
+                  )}
+                </Box>
+              </Box>
+            </Box>
+            <Box component="td" sx={{ ...number, fontWeight: 600 }}>{figure(career.apps)}</Box>
+            <Box component="td" sx={{ ...number, color: 'text.secondary' }}>{figure(career.goals)}</Box>
+          </tr>
+        ))}
+      </tbody>
+    </Box>
+  ));
 };
 
 export default CareerTable;

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
-import Divider from '@mui/material/Divider';
 import axiosInstance from '../axiosInstance';
 
 // Side-panel segment showing when the player/career data was last updated.
@@ -27,16 +26,13 @@ const LastSync = () => {
   if (!lastSync || isNaN(lastSync)) return null;
 
   return (
-    <>
-      <ListItem>
-        <ListItemText
-          primary={lastSync.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}
-          secondary="Data last updated"
-          secondaryTypographyProps={{ variant: 'caption' }}
-        />
-      </ListItem>
-      <Divider />
-    </>
+    <ListItem>
+      <ListItemText
+        primary={lastSync.toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}
+        secondary="Data last updated"
+        secondaryTypographyProps={{ variant: 'caption' }}
+      />
+    </ListItem>
   );
 };
 
